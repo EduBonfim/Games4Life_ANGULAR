@@ -1,4 +1,4 @@
-# Games4Life
+## Games4Life
 
 Projeto front-end criado com Angular — marketplace de jogos, consoles e acessórios com funcionalidade de aluguel e área administrativa (exemplo didático).
 
