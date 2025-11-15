@@ -24,8 +24,8 @@
               <div *ngFor="let c of featuredConsoles" class="w-full flex-shrink-0 relative h-full">
                 <!-- imagem cobre todo o quadro -->
                 <img [src]="c.image" [alt]="c.name" class="absolute inset-0 w-full h-full object-cover">
-                <!-- sobreposição de texto (clicável, leva à página de aluguel) -->
-                <a [routerLink]="'/rent'" aria-label="Ir para página de aluguel" class="absolute inset-0 z-10 flex items-end hover:bg-black/20 transition-colors block focus:outline-none">
+                <!-- sobreposição de texto (clicável, seleciona o console e leva à página de aluguel) -->
+                <a (click)="selectConsole(c)" aria-label="Selecionar console e ir para aluguel" class="absolute inset-0 z-10 flex items-end hover:bg-black/20 transition-colors block focus:outline-none cursor-pointer">
                   <div class="w-full bg-gradient-to-t from-black/70 to-transparent text-white p-6">
                     <h3 class="text-xl font-bold mb-1">{{ c.name }}</h3>
                     <div class="flex justify-between items-center">

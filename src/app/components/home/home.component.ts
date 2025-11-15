@@ -1,6 +1,8 @@
 import { Component, OnInit, OnDestroy } from '@angular/core';
 import { Console } from '../../models/data.model';
 import { DataService } from '../../services/data.service';
+import { RentStateService } from '../../services/rent-state.service';
+import { Router } from '@angular/router';
 
 @Component({
   selector: 'app-home',
@@ -13,7 +15,11 @@ export class HomeComponent implements OnInit, OnDestroy {
   private autoplayTimer: any = null;
   private readonly autoplayIntervalMs = 3500; // tempo de visualização por slide
 
-  constructor(private dataService: DataService) {}
+  constructor(
+    private dataService: DataService,
+    private rentState: RentStateService,
+    private router: Router
+  ) {}
 
   // getter so it always reflects current consoles in storage
   get featuredConsoles(): Console[] {
@@ -62,5 +68,10 @@ export class HomeComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.stopAutoplay();
+  }
+
+  selectConsole(c: Console): void {
+    this.rentState.updateConsole(c.id, c.name);
+    this.router.navigate(['/rent']);
   }
 }
