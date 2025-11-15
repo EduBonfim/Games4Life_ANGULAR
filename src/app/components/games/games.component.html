@@ -1,0 +1,31 @@
+<video autoplay muted loop playsinline style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; z-index: -2;">
+  <source src="assets/background/Definitivo.mp4" type="video/mp4">
+</video>
+<div style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0, 0, 0, 0.4); z-index: -1;"></div>
+
+<div class="container mx-auto px-4 py-8">
+  <div class="flex flex-col md:flex-row md:items-center md:justify-between mb-8 gap-4">
+    <h1 class="text-3xl font-bold text-white" style="text-shadow: 1px 1px 2px rgba(0,0,0,0.8);">Jogos Disponíveis</h1>
+    <div class="flex items-center gap-2">
+      <select (change)="onConsoleFilterChange($event)" class="px-3 py-2 border rounded text-sm bg-white shadow-sm">
+        <option value="">Filtrar por console</option>
+        <option *ngFor="let c of availableConsoles" [value]="c">{{ c | uppercase }}</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+    <div *ngFor="let game of filteredGames" class="bg-white rounded-xl shadow-md overflow-hidden transition-transform duration-300 hover:transform hover:-translate-y-1 flex flex-col">
+      <div class="relative h-[350px] bg-gray-100 flex items-center justify-center p-2">
+        <img [src]="game.image" [alt]="game.name" class="max-w-full max-h-full object-contain">
+      </div>
+      <div class="p-6 text-center flex flex-col justify-between flex-1">
+        <h3 class="text-xl font-bold mb-2 two-line-title">{{ game.name }}</h3>
+        <div class="flex flex-col justify-end space-y-3 mt-auto">
+          <span class="font-bold text-blue-700">R$ {{ game.price }}</span>
+          <a routerLink="/rent" class="text-blue-600 hover:text-blue-800 font-medium">Adicionar</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
