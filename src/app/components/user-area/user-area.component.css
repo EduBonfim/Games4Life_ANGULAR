@@ -49,3 +49,31 @@
 hr {
   opacity: 0.1;
 }
+
+/* Ajuste vertical do balão de requisitos (desktop) */
+@media (min-width: 768px) {
+  .req-balao {
+    margin-top: -40px; /* ajuste aqui conforme desejar */
+  }
+}
+
+/* Empurra o ícone de erro (círculo vermelho) para a esquerda
+   para não conflitar com o botão de exibir/ocultar senha somente
+   no formulário de Alterar Senha */
+.password-form .form-control.is-invalid,
+.password-form .form-control.is-invalid:focus {
+  background-position: right 2.6rem center !important; /* dá espaço para o botão olho */
+  padding-right: 4rem; /* espaço para olho + ícone de erro sem sobreposição */
+}
+
+/* Indicador de tempo restante */
+.time-indicator {
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+.time-normal { color: #0d6efd; }
+.time-critical { color: #dc3545; }
+
+/* Linha de totais e extensões lado a lado */
+.totals-row { align-items: flex-start; }
+.totals-item p { line-height: 1.2; }

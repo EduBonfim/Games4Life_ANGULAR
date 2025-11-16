@@ -164,19 +164,60 @@
   <div class="card shadow-sm border-0 mb-4" *ngIf="currentUser && currentUser.username !== 'admin'">
     <div class="card-body p-4">
       <h2 class="fs-4 fw-bold mb-3">Alterar Senha</h2>
-      <form [formGroup]="passwordForm" class="row g-3">
-        <div class="col-md-6">
-          <label class="form-label fw-medium">Senha atual</label>
-          <input type="password" formControlName="currentPassword" class="form-control" placeholder="Digite sua senha atual">
+      <form [formGroup]="passwordForm" class="password-form">
+        <div class="row g-3 align-items-start">
+          <div class="col-md-4">
+            <label class="form-label fw-medium">Senha atual</label>
+            <div class="position-relative">
+              <input [type]="showCurrentPassword ? 'text' : 'password'" formControlName="currentPassword" class="form-control" placeholder="Digite sua senha atual" style="padding-right: 2.8rem;">
+              <button type="button" class="btn btn-link position-absolute end-0 top-50 translate-middle-y" (click)="showCurrentPassword = !showCurrentPassword" style="padding: 0.375rem 0.75rem; text-decoration: none; color: #6c757d;">
+                <i class="fas" [ngClass]="showCurrentPassword ? 'fa-eye-slash' : 'fa-eye'"></i>
+              </button>
+            </div>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label fw-medium">Nova senha</label>
+            <div class="position-relative">
+              <input [type]="showNewPassword ? 'text' : 'password'" formControlName="newPassword" class="form-control" placeholder="Digite a nova senha"
+                     (input)="onPasswordInput($event)"
+                     style="padding-right: 2.8rem;"
+                     [ngClass]="{'is-invalid': passwordForm.get('newPassword')?.invalid && (passwordForm.get('newPassword')?.dirty || passwordForm.get('newPassword')?.touched)}">
+              <button type="button" class="btn btn-link position-absolute end-0 top-50 translate-middle-y" (click)="showNewPassword = !showNewPassword" style="padding: 0.375rem 0.75rem; text-decoration: none; color: #6c757d; z-index: 10;">
+                <i class="fas" [ngClass]="showNewPassword ? 'fa-eye-slash' : 'fa-eye'"></i>
+              </button>
+            </div>
+          </div>
+          <div class="col-md-4 req-balao" *ngIf="passwordForm.get('newPassword')?.touched || newPasswordValue.length > 0">
+            <div class="p-3 bg-white border rounded shadow-sm">
+              <small class="d-flex align-items-center gap-2 mb-1" 
+                     [ngClass]="hasMinLength ? 'text-success' : 'text-muted'">
+                <i class="fas" [ngClass]="hasMinLength ? 'fa-check-circle' : 'fa-circle'"></i>
+                Mínimo 6 caracteres
+              </small>
+              <small class="d-flex align-items-center gap-2 mb-1" 
+                     [ngClass]="hasUpperCase ? 'text-success' : 'text-muted'">
+                <i class="fas" [ngClass]="hasUpperCase ? 'fa-check-circle' : 'fa-circle'"></i>
+                1 letra maiúscula
+              </small>
+              <small class="d-flex align-items-center gap-2 mb-1" 
+                     [ngClass]="hasNumber ? 'text-success' : 'text-muted'">
+                <i class="fas" [ngClass]="hasNumber ? 'fa-check-circle' : 'fa-circle'"></i>
+                1 número
+              </small>
+              <small class="d-flex align-items-center gap-2 mb-1" 
+                     [ngClass]="hasSpecialChar ? 'text-success' : 'text-muted'">
+                <i class="fas" [ngClass]="hasSpecialChar ? 'fa-check-circle' : 'fa-circle'"></i>
+                1 caractere especial
+              </small>
+            </div>
+          </div>
         </div>
-        <div class="col-md-6">
-          <label class="form-label fw-medium">Nova senha</label>
-          <input type="password" formControlName="newPassword" class="form-control" placeholder="Digite a nova senha">
-        </div>
-        <div class="col-12">
-          <button type="button" (click)="changePassword()" class="btn btn-primary w-100 py-2 fw-bold">
-            <i class="fas fa-key me-2"></i> Atualizar Senha
-          </button>
+        <div class="row g-3 mt-2">
+          <div class="col-12">
+            <button type="button" (click)="changePassword()" class="btn btn-primary w-100 py-2 fw-bold" [disabled]="passwordForm.invalid">
+              <i class="fas fa-key me-2"></i> Atualizar Senha
+            </button>
+          </div>
         </div>
       </form>
     </div>
@@ -193,22 +234,87 @@
 
       <div *ngIf="userRentals.length > 0" class="list-group">
         <div *ngFor="let rental of userRentals" class="list-group-item bg-light mb-3 rounded p-4">
-          <div class="row mb-3">
-            <div class="col-md-3">
+          <div class="row mb-3 align-items-start">
+            <div class="col-12 col-md-2">
               <p class="text-muted small mb-1">Console</p>
               <p class="fw-bold">{{ getConsoleName(rental.consoleId) }}</p>
             </div>
-            <div class="col-md-3">
+            <div class="col-12 col-md-2">
               <p class="text-muted small mb-1">Plano</p>
               <p class="fw-bold">{{ rental.plan }}</p>
             </div>
-            <div class="col-md-3">
+            <div class="col-12 col-md-2">
               <p class="text-muted small mb-1">Data e Hora</p>
               <p class="fw-bold">{{ rental.orderDate | date: 'dd/MM/yyyy HH:mm' }}</p>
             </div>
-            <div class="col-md-3">
-              <p class="text-muted small mb-1">Total</p>
-              <p class="fw-bold text-success">{{ rental.totalPrice | currency:'BRL' }}</p>
+            <div class="col-12 col-md-6">
+              <div class="d-flex gap-4 justify-content-end totals-row">
+                <div class="totals-item">
+                  <p class="text-muted small mb-1">Total</p>
+                  <p class="fw-bold text-success mb-0">{{ rental.totalPrice | currency:'BRL' }}</p>
+                </div>
+                <div class="totals-item text-end">
+                  <p class="text-muted small mb-1">Extensões (valor)</p>
+                  <p class="fw-bold mb-0" [ngClass]="rental.pendingExtensionAmount ? 'text-danger' : 'text-success'">
+                    {{ (rental.pendingExtensionAmount || 0) | currency:'BRL' }}
+                  </p>
+                  <small [ngClass]="rental.pendingExtensionStatus === 'pendente' ? 'text-danger' : 'text-success'">
+                    {{ rental.pendingExtensionStatus === 'pendente' ? 'pendente' : 'pago' }}
+                  </small>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          
+
+          <div class="row mb-2">
+            <div class="col-md-4">
+              <p class="text-muted small mb-1">Expiração</p>
+              <p class="small" *ngIf="rental.endDate">{{ rental.endDate | date:'dd/MM/yyyy HH:mm' }}</p>
+              <p class="small" *ngIf="!rental.endDate">—</p>
+            </div>
+            <div class="col-md-4">
+              <p class="text-muted small mb-1">Tempo Restante</p>
+              <ng-container *ngIf="!getRemainingParts(rental).expired; else expiredTpl">
+                <div class="time-indicator" [ngClass]="getRemainingParts(rental).critical ? 'time-critical' : 'time-normal'">
+                  <span>{{ getRemainingParts(rental).years }} anos</span>
+                  <span class="mx-1">•</span>
+                  <span>{{ getRemainingParts(rental).months }} meses</span>
+                  <span class="mx-1">•</span>
+                  <span>{{ getRemainingParts(rental).days }} dias</span>
+                </div>
+              </ng-container>
+              <ng-template #expiredTpl>
+                <div class="time-indicator time-critical">{{ getRemainingLabel(rental) }}</div>
+              </ng-template>
+            </div>
+            <div class="col-md-4" *ngIf="getRemainingLabel(rental).startsWith('Restam')">
+              <p class="text-muted small mb-1">Estender Plano</p>
+              <div class="d-flex gap-2 align-items-center">
+                <select class="form-select form-select-sm" style="max-width:140px;"
+                        [(ngModel)]="selectedPlan[rental.id]" name="planSel_{{rental.id}}">
+                  <option [ngValue]="'Semanal'">Semana</option>
+                  <option [ngValue]="'Mensal'">Mês</option>
+                  <option [ngValue]="'Anual'">Ano</option>
+                </select>
+                <select class="form-select form-select-sm" style="max-width:100px;"
+                        [(ngModel)]="selectedMult[rental.id]" name="multSel_{{rental.id}}">
+                  <option [ngValue]="1">+1x</option>
+                  <option [ngValue]="2">+2x</option>
+                  <option [ngValue]="3">+3x</option>
+                </select>
+                <button type="button" class="btn btn-sm btn-outline-primary"
+                        [disabled]="wouldExceedMax(rental)"
+                        (click)="extendUserRental(rental, selectedPlan[rental.id], selectedMult[rental.id])">
+                  Estender
+                </button>
+              </div>
+              <small class="text-muted d-block mt-1">Custo adicional: R$ {{ additionalCost(rental) | number:'1.0-0' }}</small>
+              <small class="text-danger d-block mt-1" *ngIf="wouldExceedMax(rental)">Limite máximo de 3 anos atingido.</small>
+              <div class="alert alert-info py-2 px-3 mt-2" *ngIf="extendNotice[rental.id]">
+                {{ extendNotice[rental.id] }}
+              </div>
             </div>
           </div>
 

@@ -41,6 +41,14 @@ export interface Rental {
   purchaseOption: boolean;
   totalPrice: number;
   orderDate: string;
+  // Data/hora de término do aluguel (calculada a partir do plano)
+  endDate?: string;
+  // Multiplicador inicial do plano (normalmente 1). Usado para migração e futuras extensões.
+  planMultiplier?: number;
+  // Valor pendente das extensões ainda não quitadas
+  pendingExtensionAmount?: number;
+  // Status do pagamento das extensões: 'pendente' | 'pago'
+  pendingExtensionStatus?: 'pendente' | 'pago';
 }
 
 export interface Address {

@@ -88,7 +88,83 @@ export class DataService {
   getConsoles = (): Console[] => this.getItem<Console>('consoles');
   getGames = (): Game[] => this.getItem<Game>('games');
   getAccessories = (): Accessory[] => this.getItem<Accessory>('accessories');
-  getRentals = (): Rental[] => this.getItem<Rental>('alugueis');
+  // Retorna aluguéis garantindo migração de campos endDate e planMultiplier
+  getRentals = (): Rental[] => {
+    const rentals = this.getItem<Rental>('alugueis');
+    let changed = false;
+    for (const r of rentals) {
+      // Definir multiplicador inicial se ausente
+      if (r.planMultiplier === undefined || r.planMultiplier === null) {
+        r.planMultiplier = 1;
+        changed = true;
+      }
+      // Calcular endDate se ausente
+      if (!r.endDate) {
+        const planDays = this.getPlanDays(r.plan);
+        const baseDate = new Date(r.orderDate);
+        baseDate.setDate(baseDate.getDate() + planDays * (r.planMultiplier || 1));
+        r.endDate = baseDate.toISOString();
+        changed = true;
+      }
+      // Campos de extensão pendente
+      if (r.pendingExtensionAmount === undefined || r.pendingExtensionAmount === null) {
+        r.pendingExtensionAmount = 0;
+        changed = true;
+      }
+      if (!r.pendingExtensionStatus) {
+        r.pendingExtensionStatus = (r.pendingExtensionAmount && r.pendingExtensionAmount > 0) ? 'pendente' : 'pago';
+        changed = true;
+      }
+    }
+    if (changed) {
+      this.setItem<Rental>('alugueis', rentals as any);
+    }
+    return rentals;
+  };
+
+  // Dias correspondentes ao plano
+  getPlanDays(plan: string): number {
+    switch (plan) {
+      case 'Semanal': return 7;
+      case 'Mensal': return 30;
+      case 'Anual': return 365;
+      default: return 0;
+    }
+  }
+
+  // Estende um aluguel existente, usando o plano informado (Semanal/Mensal/Anual)
+  extendRental(rentalId: number, plan: string, multiplier: number): Rental | null {
+    if (multiplier <= 0) return null;
+    const rentals = this.getRentals(); // já migra
+    const idx = rentals.findIndex(r => r.id === rentalId);
+    if (idx === -1) return null;
+    const rental = rentals[idx];
+    const planDays = this.getPlanDays(plan || rental.plan);
+    const planPrice = this.getPlanPrice(plan || rental.plan);
+    // Atualizar endDate
+    const currentEnd = rental.endDate ? new Date(rental.endDate) : new Date(rental.orderDate);
+    const proposedEnd = new Date(currentEnd);
+    proposedEnd.setDate(proposedEnd.getDate() + planDays * multiplier);
+    // Limite máximo: orderDate + 3 anos
+    const limit = new Date(rental.orderDate);
+    limit.setFullYear(limit.getFullYear() + 3);
+    if (proposedEnd.getTime() > limit.getTime()) {
+      return null; // bloqueia extensão acima de 3 anos
+    }
+    rental.endDate = proposedEnd.toISOString();
+    // Atualizar multiplicador acumulado
+    if ((plan || rental.plan) === rental.plan) {
+      rental.planMultiplier = (rental.planMultiplier || 1) + multiplier;
+    }
+    // Recalcular preço adicional (apenas plano * multiplier novo)
+    rental.totalPrice = (rental.totalPrice || 0) + (planPrice * multiplier);
+    // Registrar como extensão pendente
+    rental.pendingExtensionAmount = (rental.pendingExtensionAmount || 0) + (planPrice * multiplier);
+    rental.pendingExtensionStatus = 'pendente';
+    rentals[idx] = rental;
+    this.setItem<Rental>('alugueis', rentals as any);
+    return rental;
+  }
 
   // Expor preço dos planos para uso no template
   getPlanPrice(plan: 'Semanal' | 'Mensal' | 'Anual' | string): number {
@@ -172,13 +248,44 @@ export class DataService {
   }
 
   finalizeRental(client: Client, consoleId: string, plan: string, gameIds: string[], accessoryIds: string[], purchaseOption: boolean, totalPrice: number): void {
-    const rentals = this.getRentals();
+    const rentals = this.getRentals(); // já migra existentes
     const newId = rentals.length > 0 ? Math.max(...rentals.map(r => r.id)) + 1 : 1;
-    const newRental: Rental = { id: newId, client, consoleId, plan, gameIds, accessoryIds, purchaseOption, totalPrice, orderDate: new Date().toISOString() };
+    const orderDate = new Date();
+    const planDays = this.getPlanDays(plan);
+    const endDate = new Date(orderDate);
+    endDate.setDate(endDate.getDate() + planDays); // multiplicador inicial 1
+    const newRental: Rental = {
+      id: newId,
+      client,
+      consoleId,
+      plan,
+      gameIds,
+      accessoryIds,
+      purchaseOption,
+      totalPrice,
+      orderDate: orderDate.toISOString(),
+      endDate: endDate.toISOString(),
+      planMultiplier: 1,
+      pendingExtensionAmount: 0,
+      pendingExtensionStatus: 'pago'
+    };
     rentals.push(newRental);
-    this.setItem('alugueis', rentals);
+    this.setItem('alugueis', rentals as any);
     
     // Salvar o usuário logado no localStorage para exibição na área de usuário
     localStorage.setItem('currentUser', JSON.stringify(client));
+  }
+
+  // Confirma o pagamento das extensões (zera valor pendente e marca como pago)
+  confirmExtensionPayment(rentalId: number): Rental | null {
+    const rentals = this.getRentals();
+    const idx = rentals.findIndex(r => r.id === rentalId);
+    if (idx === -1) return null;
+    const r = rentals[idx];
+    r.pendingExtensionAmount = 0;
+    r.pendingExtensionStatus = 'pago';
+    rentals[idx] = r;
+    this.setItem<Rental>('alugueis', rentals as any);
+    return r;
   }
 }

@@ -69,6 +69,60 @@ export class AdminComponent implements OnInit {
     this.accessories = this.dataService.getAccessories();
   }
 
+  // Calcula tempo restante de um aluguel
+  remainingLabel(r: Rental): string {
+    if (!r.endDate) return '—';
+    const now = new Date();
+    const end = new Date(r.endDate);
+    const diff = end.getTime() - now.getTime();
+    if (diff <= 0) {
+      const ago = now.getTime() - end.getTime();
+      const d = Math.floor(ago / 86400000);
+      const h = Math.floor((ago % 86400000) / 3600000);
+      return `Expirado há ${d}d ${h}h`;
+    }
+    const d = Math.floor(diff / 86400000);
+    const h = Math.floor((diff % 86400000) / 3600000);
+    return `Restam ${d}d ${h}h`;
+  }
+
+  remainingParts(r: Rental): { expired: boolean; years: number; months: number; days: number; critical: boolean } {
+    if (!r.endDate) return { expired: false, years: 0, months: 0, days: 0, critical: false };
+    const now = new Date();
+    const end = new Date(r.endDate);
+    let days = Math.floor((end.getTime() - now.getTime()) / 86400000);
+    if (days <= 0) return { expired: true, years: 0, months: 0, days: 0, critical: true };
+    const years = Math.floor(days / 365);
+    days = days % 365;
+    const months = Math.floor(days / 30);
+    const remDays = days % 30;
+    const critical = years === 0 && months === 0 && remDays < 7;
+    return { expired: false, years, months, days: remDays, critical };
+  }
+
+  planPrice(plan: string): number { return this.dataService.getPlanPrice(plan); }
+
+  extendRental(rental: Rental, planStr: string, multStr: string): void {
+    const mult = parseInt(multStr, 10);
+    const plan = planStr || rental.plan;
+    if (!mult || mult <= 0) return;
+    const updated = this.dataService.extendRental(rental.id, plan, mult);
+    if (updated) {
+      this.loadAdminData();
+      alert('Aluguel estendido com sucesso!');
+    } else {
+      alert('Falha ao estender aluguel.');
+    }
+  }
+
+  // Confirma pagamento das extensões
+  confirmExtensions(rental: Rental): void {
+    const updated = this.dataService.confirmExtensionPayment(rental.id);
+    if (updated) {
+      this.loadAdminData();
+    }
+  }
+
   onAddGame(): void {
     if (this.addGameForm.invalid) {
       this.addGameForm.markAllAsTouched();

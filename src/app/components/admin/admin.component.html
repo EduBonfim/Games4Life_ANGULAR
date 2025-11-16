@@ -182,6 +182,49 @@
             </div>
           </div>
 
+          <div class="row mb-2">
+            <div class="col-md-8">
+              <p class="text-muted small mb-1">Extensões (valor)</p>
+              <div class="d-flex align-items-center gap-3 flex-wrap">
+                <p class="fw-bold mb-0" [ngClass]="rental.pendingExtensionAmount ? 'text-danger' : 'text-success'">
+                  {{ (rental.pendingExtensionAmount || 0) | currency:'BRL' }}
+                </p>
+                <small class="mb-0" [ngClass]="rental.pendingExtensionStatus === 'pendente' ? 'text-danger' : 'text-success'">
+                  {{ rental.pendingExtensionStatus === 'pendente' ? 'pendente' : 'pago' }}
+                </small>
+                <button class="btn btn-sm btn-success ms-2" type="button"
+                        (click)="confirmExtensions(rental)"
+                        [disabled]="!rental.pendingExtensionAmount || rental.pendingExtensionAmount === 0">
+                  Confirmar Pagamento
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="row mb-2">
+            <div class="col-md-3">
+              <p class="text-muted small mb-1">Expiração</p>
+              <p class="small" *ngIf="rental.endDate">{{ rental.endDate | date:'dd/MM/yyyy HH:mm' }}</p>
+              <p class="small" *ngIf="!rental.endDate">—</p>
+            </div>
+            <div class="col-md-3">
+              <p class="text-muted small mb-1">Tempo Restante</p>
+              <ng-container *ngIf="!remainingParts(rental).expired; else admExpiredTpl">
+                <div class="time-indicator" [ngClass]="remainingParts(rental).critical ? 'time-critical' : 'time-normal'">
+                  <span>{{ remainingParts(rental).years }} anos</span>
+                  <span class="mx-1">•</span>
+                  <span>{{ remainingParts(rental).months }} meses</span>
+                  <span class="mx-1">•</span>
+                  <span>{{ remainingParts(rental).days }} dias</span>
+                </div>
+              </ng-container>
+              <ng-template #admExpiredTpl>
+                <div class="time-indicator time-critical">{{ remainingLabel(rental) }}</div>
+              </ng-template>
+            </div>
+            <!-- Admin não pode estender o plano -->
+          </div>
+
           <hr class="my-3">
 
           <div class="row">

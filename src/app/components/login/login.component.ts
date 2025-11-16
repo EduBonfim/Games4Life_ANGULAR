@@ -3,6 +3,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { cpfValidator } from '../../validators/cpf.validator';
 import { cepValidator } from '../../validators/cep.validator';
+import { passwordValidator } from '../../validators/password.validator';
 import { HttpClient } from '@angular/common/http';
 import { AuthService, RegisterResult } from '../../services/auth.service';
 
@@ -52,8 +53,8 @@ export class LoginComponent implements OnInit, OnDestroy {
       email: ['', [Validators.required, Validators.email]],
       phone: ['', [Validators.required]],
       username: ['', [Validators.required, Validators.minLength(3)]],
-      password: ['', [Validators.required, Validators.minLength(4)]],
-      confirmPassword: ['', [Validators.required, Validators.minLength(4)]]
+      password: ['', [Validators.required, Validators.minLength(6), passwordValidator()]],
+      confirmPassword: ['', [Validators.required, Validators.minLength(6)]]
     });
     // endereço é inicializado quando entra no step
   }
@@ -118,6 +119,27 @@ export class LoginComponent implements OnInit, OnDestroy {
     return !!p && !!c && p !== c;
   }
 
+  // Getters para checklist de senha
+  get passwordValue(): string {
+    return this.registerForm.get('password')?.value || '';
+  }
+
+  get hasMinLength(): boolean {
+    return this.passwordValue.length >= 6;
+  }
+
+  get hasUpperCase(): boolean {
+    return /[A-Z]/.test(this.passwordValue);
+  }
+
+  get hasNumber(): boolean {
+    return /[0-9]/.test(this.passwordValue);
+  }
+
+  get hasSpecialChar(): boolean {
+    return /[!@#$%&*_\-+=]/.test(this.passwordValue);
+  }
+
   // Máscaras simples para CPF e Telefone
   onCpfInput(ev: Event): void {
     const input = ev.target as HTMLInputElement | null;
@@ -141,6 +163,14 @@ export class LoginComponent implements OnInit, OnDestroy {
     if (digits.length > 2) out = out + '-' + digits.slice(2,7);
     if (digits.length > 7) out = out + '-' + digits.slice(7);
     this.registerForm.get('phone')?.setValue(out, { emitEvent: false });
+  }
+
+  onPasswordInput(ev: Event, fieldName: 'password' | 'confirmPassword'): void {
+    const input = ev.target as HTMLInputElement | null;
+    if (!input) return;
+    // Permitir apenas letras (a-z, A-Z), números (0-9) e caracteres especiais comuns (!@#$%&*_-+=)
+    const sanitized = (input.value || '').replace(/[^a-zA-Z0-9!@#$%&*_\-+=]/g, '');
+    this.registerForm.get(fieldName)?.setValue(sanitized, { emitEvent: false });
   }
 
   onSubmitLogin(): void {
@@ -329,8 +359,7 @@ export class LoginComponent implements OnInit, OnDestroy {
       return;
     }
     this.editingIndex = null;
-    // Concluir se não pediu adicionar outro
-    this.finishRegistration();
+    // Não redirecionar automaticamente - aguardar botão Concluir
   }
 
   finishRegistration(): void {

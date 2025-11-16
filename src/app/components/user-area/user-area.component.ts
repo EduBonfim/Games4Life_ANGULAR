@@ -5,6 +5,7 @@ import { AuthService } from '../../services/auth.service';
 import { Client, Rental, Game, Console, Accessory, Address } from '../../models/data.model';
 import { Router } from '@angular/router';
 import { cepValidator } from '../../validators/cep.validator';
+import { passwordValidator } from '../../validators/password.validator';
 import { HttpClient } from '@angular/common/http';
 
 @Component({
@@ -24,11 +25,16 @@ export class UserAreaComponent implements OnInit {
   editingAddressIndex: number | null = null;
   cepLookupLoading = false;
   cepLookupError: string | null = null;
+  showCurrentPassword = false;
+  showNewPassword = false;
   
   // Para exibição amigável dos dados
   games: Game[] = [];
   consoles: Console[] = [];
   accessories: Accessory[] = [];
+  extendNotice: { [id: number]: string } = {};
+  selectedPlan: { [id: number]: string } = {};
+  selectedMult: { [id: number]: number } = {};
 
   constructor(
     private dataService: DataService,
@@ -46,7 +52,7 @@ export class UserAreaComponent implements OnInit {
 
     this.passwordForm = this.fb.group({
       currentPassword: ['', Validators.required],
-      newPassword: ['', [Validators.required, Validators.minLength(4)]]
+      newPassword: ['', [Validators.required, Validators.minLength(6), passwordValidator()]]
     });
   }
 
@@ -90,6 +96,93 @@ export class UserAreaComponent implements OnInit {
     const allRentals = this.dataService.getRentals();
     // Filtrar aluguéis do usuário atual pelo CPF
     this.userRentals = allRentals.filter(r => r.client.cpf === this.currentUser!.cpf);
+    // Inicializar seleções padrão por aluguel
+    for (const r of this.userRentals) {
+      if (!this.selectedPlan[r.id]) this.selectedPlan[r.id] = r.plan || 'Mensal';
+      if (!this.selectedMult[r.id]) this.selectedMult[r.id] = 1;
+    }
+  }
+
+  // Calcula rótulo de tempo restante ou expirado
+  getRemainingLabel(rental: Rental): string {
+    if (!rental.endDate) return '—';
+    const now = new Date();
+    const end = new Date(rental.endDate);
+    const diffMs = end.getTime() - now.getTime();
+    if (diffMs <= 0) {
+      const agoMs = now.getTime() - end.getTime();
+      const agoDays = Math.floor(agoMs / 86400000);
+      const agoHours = Math.floor((agoMs % 86400000) / 3600000);
+      return `Expirado há ${agoDays}d ${agoHours}h`;
+    }
+    const days = Math.floor(diffMs / 86400000);
+    const hours = Math.floor((diffMs % 86400000) / 3600000);
+    return `Restam ${days}d ${hours}h`;
+  }
+
+  // Detalha restante em anos/meses/dias e estado crítico (< 7 dias)
+  getRemainingParts(rental: Rental): { expired: boolean; years: number; months: number; days: number; totalDays: number; critical: boolean } {
+    if (!rental.endDate) return { expired: false, years: 0, months: 0, days: 0, totalDays: 0, critical: false };
+    const now = new Date();
+    const end = new Date(rental.endDate);
+    let diffDays = Math.floor((end.getTime() - now.getTime()) / 86400000);
+    if (diffDays <= 0) {
+      return { expired: true, years: 0, months: 0, days: 0, totalDays: 0, critical: true };
+    }
+    const years = Math.floor(diffDays / 365);
+    diffDays = diffDays % 365;
+    const months = Math.floor(diffDays / 30);
+    const days = diffDays % 30;
+    const critical = (years === 0 && months === 0 && (days < 7));
+    return { expired: false, years, months, days, totalDays: years * 365 + months * 30 + days, critical };
+  }
+
+  // Estende aluguel do usuário com plano e multiplicador selecionados
+  extendUserRental(rental: Rental, planStr?: string, multiplierStr?: string | number): void {
+    const plan = (planStr || this.selectedPlan[rental.id] || rental.plan);
+    const mult = typeof multiplierStr === 'number' ? multiplierStr : parseInt(String(multiplierStr ?? this.selectedMult[rental.id] ?? 1), 10);
+    if (!mult || mult <= 0) return;
+    // Checar limite de 3 anos
+    if (this.wouldExceedMax(rental)) {
+      alert('Limite máximo de 3 anos para o aluguel atingido. Não é possível estender mais.');
+      return;
+    }
+    const added = this.planPrice(plan) * mult;
+    const updated = this.dataService.extendRental(rental.id, plan, mult);
+    if (updated) {
+      this.loadUserRentals();
+      this.extendNotice[rental.id] = `Valor de R$ ${added.toFixed(2)} adicionado ao total. Um administrador entrará em contato para efetuar a cobrança adicional.`;
+      setTimeout(() => delete this.extendNotice[rental.id], 6000);
+    } else {
+      alert('Falha ao estender aluguel. Verifique o limite máximo de 3 anos.');
+    }
+  }
+
+  additionalCost(rental: Rental): number {
+    const plan = this.selectedPlan[rental.id] || rental.plan;
+    const mult = this.selectedMult[rental.id] || 1;
+    return this.planPrice(plan) * mult;
+  }
+
+  planPrice(plan: string): number {
+    return this.dataService.getPlanPrice(plan);
+  }
+
+  private computeProposedEnd(rental: Rental, plan: string, mult: number): Date {
+    const planDays = this.dataService.getPlanDays(plan);
+    const base = rental.endDate ? new Date(rental.endDate) : new Date(rental.orderDate);
+    const d = new Date(base);
+    d.setDate(d.getDate() + planDays * mult);
+    return d;
+  }
+
+  wouldExceedMax(rental: Rental): boolean {
+    const plan = this.selectedPlan[rental.id] || rental.plan;
+    const mult = this.selectedMult[rental.id] || 1;
+    const proposed = this.computeProposedEnd(rental, plan, mult);
+    const limit = new Date(rental.orderDate);
+    limit.setFullYear(limit.getFullYear() + 3);
+    return proposed.getTime() > limit.getTime();
   }
 
   toggleEdit(): void {
@@ -273,7 +366,7 @@ export class UserAreaComponent implements OnInit {
   changePassword(): void {
     if (!this.currentUser) return;
     if (this.passwordForm.invalid) {
-      alert('Preencha a senha atual e a nova senha (mín. 4 caracteres).');
+      alert('Preencha a senha atual e a nova senha corretamente.');
       return;
     }
     const { currentPassword, newPassword } = this.passwordForm.value;
@@ -284,6 +377,35 @@ export class UserAreaComponent implements OnInit {
     }
     alert('Senha alterada com sucesso!');
     this.passwordForm.reset();
+  }
+
+  // Getters para checklist de senha
+  get newPasswordValue(): string {
+    return this.passwordForm.get('newPassword')?.value || '';
+  }
+
+  get hasMinLength(): boolean {
+    return this.newPasswordValue.length >= 6;
+  }
+
+  get hasUpperCase(): boolean {
+    return /[A-Z]/.test(this.newPasswordValue);
+  }
+
+  get hasNumber(): boolean {
+    return /[0-9]/.test(this.newPasswordValue);
+  }
+
+  get hasSpecialChar(): boolean {
+    return /[!@#$%&*_\-+=]/.test(this.newPasswordValue);
+  }
+
+  onPasswordInput(ev: Event): void {
+    const input = ev.target as HTMLInputElement | null;
+    if (!input) return;
+    // Permitir apenas letras (a-z, A-Z), números (0-9) e caracteres especiais comuns (!@#$%&*_-+=)
+    const sanitized = (input.value || '').replace(/[^a-zA-Z0-9!@#$%&*_\-+=]/g, '');
+    this.passwordForm.get('newPassword')?.setValue(sanitized, { emitEvent: false });
   }
 
   // Função auxiliar para obter nome do console

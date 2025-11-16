@@ -171,3 +171,28 @@
 	box-shadow: 0 0 12px rgba(124, 58, 237, 0.75), 0 0 28px rgba(124, 58, 237, 0.45);
 }
 
+/* Melhorar visualização dos endereços salvos */
+.card.login-blur .list-group-item {
+	background: rgba(255, 255, 255, 0.95) !important;
+	border-color: rgba(0, 0, 0, 0.15) !important;
+	color: #111 !important;
+	text-shadow: none !important;
+	margin-bottom: 0.75rem;
+}
+
+.card.login-blur .list-group-item .fw-medium,
+.card.login-blur .list-group-item .fw-bold {
+	color: #111 !important;
+	text-shadow: none !important;
+}
+
+.card.login-blur .list-group-item .text-muted {
+	color: #6c757d !important;
+	text-shadow: none !important;
+}
+
+.card.login-blur .list-group-item .badge {
+	background-color: rgba(25, 135, 84, 0.2) !important;
+	color: #198754 !important;
+	text-shadow: none !important;
+}
